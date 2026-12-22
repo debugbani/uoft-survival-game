@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>UofT survival game</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--panel:light-dark(#fff,#1b2344);--ink:light-dark(#17203f,#f1f4ff);--soft:light-dark(#56607f,#b4bddb);--line:light-dark(#d6deee,#3a4570);--tap:light-dark(#f3f6fc,#252f57);--red:light-dark(#d3202c,#e23c47);--up:light-dark(#0a6b4c,#7be3bb);--down:light-dark(#b3131f,#ffa0a5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--panel);color:var(--ink);font:500 17px/1.45 Nunito,"Trebuchet MS",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid #3f7be0;outline-offset:2px}
+h1{font:600 clamp(25px,4.4vw,34px)/1.1 Fredoka,"Trebuchet MS",sans-serif;margin:0 0 6px;text-wrap:balance}
+h1:focus{outline:none}
+p{margin:0 0 14px;max-width:60ch}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#game{height:100%;display:flex;flex-direction:column}
+#stage{position:relative;flex:none;height:47%;min-height:250px;overflow:hidden;background:#8a7fb5}
+#pic,#pic>svg{display:block;width:100%;height:100%}
+.snow{position:absolute;inset:-300px 0 0;pointer-events:none;animation:fall 13s linear infinite;background-image:radial-gradient(circle at 20% 30%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 70% 80%,#fff 0 2px,transparent 2.6px),radial-gradient(circle at 45% 60%,#ffffffc0 0 1.4px,transparent 2px);background-size:150px 150px,300px 300px,100px 100px}
+.snow+.snow{animation-duration:7s;background-image:radial-gradient(circle at 60% 20%,#fff 0 3.4px,transparent 4px),radial-gradient(circle at 15% 70%,#fff 0 3px,transparent 3.6px);background-size:300px 300px,300px 150px}
+@keyframes fall{to{transform:translateY(300px)}}
+.dry .snow{display:none}
+#hud{flex:none;margin:0;padding:8px max(18px,calc(50% - 310px)) 10px;list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;background:#121a38;color:#fff}
+#hud span{display:block;font-size:13px;line-height:1.2;white-space:nowrap}
+#hud b{font:600 18px/1.2 Fredoka,sans-serif}
+#hud i{display:block;height:6px;border-radius:6px;background:#ffffff33;margin-top:3px;overflow:hidden}
+#hud i::before{content:"";display:block;height:100%;width:var(--w);background:var(--c);border-radius:6px;transition:width .6s}
+#bank{position:absolute;left:0;bottom:-1px;width:100%;height:22px;fill:var(--panel)}
+.bob{animation:bob 2.8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-3px)}}
+.fl{animation:fl 6s linear infinite}
+@keyframes fl{to{transform:translateY(120px)}}
+</style>
+<main id="game">
+<ul id="hud" aria-label="Your stats"></ul>
+<div id="stage"><div id="pic" role="img" aria-label="Scene"></div><div class="snow"></div><div class="snow"></div>
+<svg id="bank" viewBox="0 0 800 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22V12Q90 -4 200 9T420 8T640 10T800 6V22Z"/></svg>
+</div>
+<style>
+#panel{flex:1;overflow-y:auto;padding:8px 18px 20px}
+#in{max-width:620px;margin:auto}
+.when{display:flex;justify-content:space-between;gap:12px;align-items:center;color:var(--soft);font-weight:700;font-size:15px;margin-bottom:8px}
+.dots{display:flex;gap:5px}.dots i{width:9px;height:9px;border-radius:9px;background:var(--line)}.dots i.on{background:var(--red)}
+.opts{display:grid;gap:9px}
+.opts button{text-align:left;background:var(--tap);border:2px solid var(--line);border-radius:14px;padding:9px 15px;font-weight:700;line-height:1.3}
+.opts button:hover{border-color:var(--red)}
+.go{background:var(--red);color:#fff;border:0;border-radius:14px;padding:10px 26px;font:600 18px/1.3 Fredoka,sans-serif}
+.go:hover{filter:brightness(.92)}
+.ghost{background:none;border:2px solid var(--line);border-radius:14px;padding:8px 20px;font-weight:700}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,150px));gap:10px;margin-bottom:14px}
+.who button{background:var(--tap);border:3px solid var(--line);border-radius:16px;padding:6px 6px 8px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px}
+.who button[aria-pressed=true]{border-color:var(--red)}
+.who svg{width:58px;height:58px;flex:none}
+.delta{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0 0 14px;padding:0;list-style:none;font-weight:800}
+.pos{color:var(--up)}.neg{color:var(--down)}
+.did{color:var(--soft);margin-bottom:4px;font-weight:700}.res{font-size:19px}
+.mark{font:600 20px/1.3 Fredoka,sans-serif}
+.by{color:var(--soft);font-size:15px;margin:0}
+@media(max-width:480px){#stage{height:37%;min-height:215px}#hud{gap:9px;padding-inline:14px}.go{padding-inline:20px}}
+@media(min-width:900px) and (min-aspect-ratio:5/4){#game{display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 400px}#hud{grid-column:1/-1}#stage{height:100%;grid-area:2/1}#panel{grid-area:2/2;display:flex;padding:28px}#bank{display:none}#in{margin:auto 0;width:100%}h1{font-size:32px}}
+</style>
+<section id="panel" aria-live="polite"><div id="in"><h1>Survive the week</h1></div></section>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+
+/* ---------- STORY: edit the words and numbers here ----------
+   Each day has two versions. First play uses version 1, the replay uses version 2,
+   and after that every day is picked at random.
+   g = GPA, s = sleep, m = money in dollars, f = social life */
+const WEEK=[
+[{day:"Mon 8:12 am",place:"Bloor-Yonge",art:"subway",title:"Your train has stopped moving",
+  text:"You have a 9 am lecture. The doors are just sitting open. The announcement says \"signal problem\" and nobody looks surprised.",
+  opts:[["Wait it out. It has to move eventually.",{g:-6,s:4},"It does not move eventually. You arrive at 9:40 and climb over eleven people to reach the only empty seat."],
+   ["Get off and speed-walk to campus",{g:5,s:-9,f:2},"You make it at 8:59 with snow in your boots. The prof is late."],
+   ["Panic and call an Uber",{g:5,m:-19},"Surge pricing. You sit in traffic on Bloor and watch a pigeon overtake you."]]},
+ {day:"Mon 8:20 am",place:"Spadina Ave",art:"stop",title:"The streetcar is not coming",
+  text:"The sign has said \"2 min\" for fourteen minutes. You can't feel your ears. Your lecture is at 9.",
+  opts:[["Keep waiting. Leaving now means it wins.",{g:-6,s:3,f:4},"Three streetcars arrive at once, all full. You bond with everyone at the stop over it."],
+   ["Walk through the snow",{g:6,s:-9},"You step in a slush puddle at the first corner. One sock is wet until 5 pm."],
+   ["Split an Uber with strangers from the stop",{g:4,f:6,m:-13},"Four people, one back seat. Nobody talks, but it feels like family."]]}],
+[{day:"Mon 9:05 am",place:"Con Hall",art:"lecture",title:"There are over a thousand people in here",
+  text:"The prof says, \"This won't be on the slides.\" Everyone starts typing at once.",
+  opts:[["Lock in and take real notes",{g:12,s:-6,f:-4},"You understand everything. You also make eye contact by accident and have to answer a question."],
+   ["Whisper with the person beside you",{g:-4,f:14},"You learn nothing about the course and everything about their roommate."],
+   ["Close your eyes for one second",{g:-10,s:16},"It's 9:55. Someone has put a jacket over you. This city can be kind."]]},
+ {day:"Mon 11:10 am",place:"Tutorial",art:"tutorial",title:"The TA asks who did the reading",
+  text:"Nobody moves. The silence has been going for nine seconds. The TA is smiling, which is worse.",
+  opts:[["Raise your hand. You actually did it.",{g:12,s:-5,f:-5},"The TA looks like they might cry. You are now called on every single week."],
+   ["Say \"going off that point\" and hope",{g:-3,f:12},"There was no point to go off. The whole room respects it anyway."],
+   ["Stare at your laptop like it's urgent",{g:-9,s:13},"It was the desktop wallpaper. You had a very restful 50 minutes."]]}],
+[{day:"Tue 12:30 pm",place:"St. George St",art:"truck",title:"Lunch is somehow twenty dollars",
+  text:"You're starving. The salad place wants $20 for leaves. The food truck smells incredible.",
+  opts:[["Buy the $20 salad",{g:4,s:6,m:-20},"You feel healthy for one hour. Then you check your bank app."],
+   ["Food truck fries with whoever's in line",{s:-3,f:10,m:-9},"You split a poutine with a stranger from your tutorial. You are now friends for life, or at least until the course ends."],
+   ["Eat the granola bar in your coat pocket",{g:2,s:-9,f:-3},"It's from last winter. It has become one with the wrapper."]]},
+ {day:"Tue 1:15 pm",place:"Campus cafe",art:"cafe",title:"The coffee line is out the door",
+  text:"You have class in 20 minutes and you've been awake since 6. The fancy latte is $9. Someone you know is near the front.",
+  opts:[["Get the $9 latte and a sandwich",{g:4,s:9,m:-21},"Life-changing. Also rent-changing."],
+   ["Cut in with your friend",{g:-2,f:11,m:-6},"\"Oh my god, hiiii.\" Eleven people behind you will remember your face."],
+   ["Drink from the water fountain instead",{g:2,s:-9,f:-3},"It's warm. Why is it always warm?"]]}],
+[{day:"Wed 6:00 pm",place:"Your living room",art:"group",title:"Your group member has vanished",
+  text:"The project is due tomorrow. Jordan has done zero slides, and just posted a story from the Raptors game.",
+  opts:[["Do Jordan's part yourself",{g:12,s:-17,f:-4},"The slides are beautiful. Jordan replies \"looks good team\" at 1:14 am."],
+   ["Send a very polite, very scary message",{g:6,s:-4,f:-6},"\"Hi Jordan! Just checking in :)\" The slides appear in nine minutes."],
+   ["Join Jordan at the game",{g:-13,s:-6,f:18,m:-24},"Nosebleed seats, great night. Tomorrow you present one slide that says \"Thank you.\""]]},
+ {day:"Wed 11:00 pm",place:"Group project",art:"doc",title:"Someone deleted the whole doc",
+  text:"Twelve pages, gone. Five cursors are flying around an empty page. Everyone is typing \"wasn't me.\"",
+  opts:[["Restore it and fix everything yourself",{g:12,s:-17,f:-4},"You rebuild it by 2 am. You could now run a small country."],
+   ["Get everyone on a call",{g:3,s:-11,f:14},"Ten minutes of work, two hours of gossip. The doc is mostly fine."],
+   ["Close the laptop. That's tomorrow's problem.",{g:-9,s:14},"Tomorrow arrives. It is, as promised, a problem."]]}],
+[{day:"Thu 7:00 pm",place:"Harbord & St. George",art:"robarts",title:"Study at Robarts, or free pizza?",
+  text:"There's one open outlet at Robarts, which is basically winning the lottery. But a club across the street has free pizza.",
+  opts:[["Take the outlet and study until 2 am",{g:16,s:-23,f:-6},"You finish three chapters. The concrete turkey now feels like home, and that worries you."],
+   ["Go for the pizza",{g:-4,s:-3,f:13,m:8},"You eat four slices and join a mailing list you will never escape."],
+   ["Go home and sleep like a normal person",{g:-3,s:24,f:-3},"Nine hours. You wake up able to see colours again."]]},
+ {day:"Thu 7:30 pm",place:"Nathan Phillips Square",art:"rink",title:"Everyone is going skating",
+  text:"Your friends are already on the ice. You have a problem set due, and you have not skated since grade four.",
+  opts:[["Skate. How hard can it be?",{g:-5,s:-6,f:17,m:-12},"You fall in front of the Toronto sign. Eleven tourists have it on video. Great night."],
+   ["Do the problem set in the warm area",{g:14,s:-14,f:2},"Question 4 makes you want to lie down on the ice, but you finish it."],
+   ["Wave, then go home to bed",{g:-3,s:24,f:-3},"You're asleep by 9. Your phone thinks something happened to you."]]}],
+[{day:"Fri 10:00 pm",place:"Off campus",art:"frat",title:"Frat party, or study for the midterm?",
+  text:"Your friends are in line outside a frat and it's moving. Your midterm is on Monday. Your notes are at home, judging you.",
+  opts:[["Go to the frat",{g:-13,s:-17,f:24,m:-10},"The floor is sticky and it's been the same song for an hour. You lose a glove and gain six group chats."],
+   ["Go home and study",{g:16,s:-5,f:-13},"You finish the practice test while watching everyone's stories. 40% proud, 60% jealous."],
+   ["\"I'll go for one hour\"",{g:-4,s:-14,f:12,m:-5},"It was not one hour. It has never been one hour."]]},
+ {day:"Fri 9:30 pm",place:"Koreatown",art:"karaoke",title:"Karaoke, or study for the midterm?",
+  text:"You only came to say hi. Someone just handed you a microphone. Your midterm is on Monday.",
+  opts:[["Take the microphone",{g:-12,s:-16,f:24,m:-14},"You pick a song that's far too high. The room carries you. You are a legend with no voice."],
+   ["Hand it back and go study",{g:16,s:-5,f:-13},"You do two practice tests with the song still stuck in your head."],
+   ["One song, then you're leaving",{g:-4,s:-13,f:12,m:-6},"You left after eleven songs. Four of them were duets."]]}],
+[{day:"Sat 5:45 pm",place:"Behind your building",art:"raccoon",title:"A raccoon has your groceries",
+  text:"You put the bag down for two seconds to find your keys. He is making eye contact. He is not afraid of you.",
+  opts:[["Fight for it",{s:-9,f:4,g:3},"You win back the eggs. He keeps the bagels. You both walk away with respect."],
+   ["Let him have it and order takeout",{g:4,s:5,m:-22},"With delivery and tip, dinner costs more than your textbook. He waves."],
+   ["Film it",{g:-3,f:16,m:-8},"It gets 40,000 views. He has more followers than you now."]]},
+ {day:"Sat 2:20 pm",place:"Residence laundry room",art:"laundry",title:"Someone took out your wet laundry",
+  text:"It's in a sad pile on top of the dryer. Every machine is full, one of them has been \"1 minute left\" for ten minutes, and you're out of socks.",
+  opts:[["Bring your notes and guard a dryer",{g:7,s:-11,f:-2},"You memorize two chapters to the sound of someone's shoes tumbling. Nobody touches your stuff."],
+   ["Find out who did it",{g:-4,s:-10,f:17},"It was Maya from the fourth floor. She's mortified. You're getting dinner with her whole floor now."],
+   ["Pay for a wash-and-fold place",{g:2,s:7,m:-18},"It comes back folded into perfect squares. You've never felt this rich or been this broke."]]}],
+[{day:"Sun 11:51 pm",place:"Your desk",art:"desk",title:"It's due at 11:59",
+  text:"The assignment is done, sort of. The upload page is loading. The wheel is spinning.",
+  opts:[["Submit it right now, typos and all",{g:3,s:10},"Submitted at 11:52. You wrote \"Dear Professor Professor.\" You sleep anyway."],
+   ["Use all eight minutes to fix it",{g:11,s:-12},"Submitted at 11:58:47. Your heart rate will come down by Wednesday."],
+   ["Text the group chat for help",{g:5,s:-6,f:8},"Four people are also up, also panicking. Someone sends the rubric. You all make it."]]},
+ {day:"Sun 11:46 pm",place:"Your desk",art:"wifi",title:"The wifi just died",
+  text:"Your assignment is due at 11:59. It is sitting on your laptop, finished and trapped.",
+  opts:[["Use your phone's last 4% as a hotspot",{g:4,s:8},"Submitted at 11:57 with 1% left. Your phone dies a hero."],
+   ["Run to campus through the snow",{g:10,s:-13},"You submit from the lobby at 11:58, in slippers, breathing like a bulldog."],
+   ["Bang on your neighbour's door",{g:5,s:-6,f:9},"You've lived beside them since September. You finally learn their name, and their wifi password."]]}]
+];
+const START={g:62,s:66,m:60,f:42};
+const NAMES={g:"GPA",s:"Sleep",m:"Money",f:"Social life"};
+
+/* ---------- ENDINGS: [picture, title, words] ---------- */
+function ending(v){
+ if(v.s<=0)return["asleep","You fell asleep at Robarts","They found you on the ninth floor using a textbook as a pillow. You slept through the rest of the week, and honestly, you needed it."];
+ if(v.m<=0)return["broke","You ran out of money","You now attend every club event on campus, strictly for the pizza. You're treasurer of three of them."];
+ if(v.g>=86&&v.f>=76)return["legend","Campus legend","Top marks and a full social life. Almost nobody pulls this off. People will tell first-years about you."];
+ if(v.g>=60&&v.s>=50&&v.f>=55)return["balanced","Suspiciously balanced","Good grades, real friends, actual sleep. Other students have started asking what you're hiding."];
+ if(v.g>=80&&v.f<35)return["dean","Dean's List, zero friends","Your marks are stunning. Your longest conversation this week was with a self-checkout machine."];
+ if(v.f>=80&&v.g<50)return["famous","Famous on St. George","Everyone on campus knows your name. Sadly, that now includes your academic advisor."];
+ if(v.s>=85)return["rested","Best-rested person on campus","Your skin is glowing. Your notes are blank. You regret nothing."];
+ if(v.g>=80)return["coffee","Powered by iced coffee","You know the material cold. You have also started seeing the raccoon in the library."];
+ if(v.f>=70)return["chat","Main character of the group chat","You said yes to everything. Your phone is at 2%, and so are you."];
+ if(v.s<25)return["awake","Technically still awake","You made it to the end of the week. Your eyes are open. That's all anyone can confirm."];
+ return["barely","You survived, barely","Nothing went right and nothing went fully wrong. In first year, that counts as a win."];
+}
+const grade=v=>Math.max(31,Math.min(98,Math.round(8+v.g*.85+v.s*.1)));
+
+/* ---------- DRAWING TOOLS ---------- */
+const R=(x,y,w,h,c,r=0,o="")=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" ${o}/>`;
+const C=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const P=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+const L=(d,c,w=3)=>`<path d="${d}" stroke="${c}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const T=(x,y,t,c,z=20,a="middle")=>`<text x="${x}" y="${y}" fill="${c}" font-size="${z}" font-weight="600" text-anchor="${a}" font-family="Fredoka,Trebuchet MS,sans-serif">${t}</text>`;
+const W=(y,h,c)=>R(-500,y,1800,h,c);
+const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join("");
+const G=(x,y,k,t,rot=0)=>`<g transform="translate(${x} ${y}) rotate(${rot}) scale(${k})">${t}</g>`;
+const box=(x,y,w,h,vb,t)=>`<svg x="${x}" y="${y}" width="${w}" height="${h}" viewBox="${vb}" preserveAspectRatio="xMidYMid slice">${t}</svg>`;
+let uid=0;
+const sky=(a,b)=>{const i="k"+uid++;return`<defs><linearGradient id="${i}" gradientUnits="userSpaceOnUse" x1="0" y1="-40" x2="0" y2="330"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs>`+W(-900,1400,`url(#${i})`)};
+const cap=(x,y,w)=>P(`M${x} ${y+4}Q${x} ${y-9} ${x+w*.2} ${y-7}Q${x+w*.5} ${y-13} ${x+w*.8} ${y-7}Q${x+w} ${y-9} ${x+w} ${y+4}Q${x+w*.75} ${y+9} ${x+w*.55} ${y+3}Q${x+w*.3} ${y+10} ${x} ${y+4}Z`,"#fff");
+const ground=(y,c="#f2f5fc",d="#d5deef")=>P(`M-500 ${y+8}Q-300 ${y-8} -80 ${y+4}T300 ${y}T640 ${y+4}T1300 ${y}V900H-500Z`,c)+P(`M-500 ${y+48}Q0 ${y+34} 400 ${y+46}T1300 ${y+40}V900H-500Z`,d);
+function skyline(c,c2,lit,tower=1){
+ const b=[[-360,90,170],[-260,70,220],[-180,80,140],[-90,80,190],[0,90,150],[92,64,205],[166,56,120],[300,64,170],[372,56,235],[436,80,140],[522,60,205],[590,80,160],[680,60,215],[750,90,130],[850,70,200],[930,90,160]];
+ return (tower?P("M238 340 L245 150 L250 150 L257 340Z",c2)+R(246,40,3,70,c2)+P("M229 142 Q247 160 265 142 L259 126 L235 126Z",c2)+R(239,110,16,16,c2,3):"")
+ +b.map(([x,w,h],i)=>R(x,330-h,w,h+80,i%2?c:c2)+cap(x,330-h,w)+(lit?many(9,k=>(k*7+i*3)%4?R(x+9+(k%3)*(w-28)/2,350-h+(k/3|0)*32,9,13,lit,1):""):"")).join("");
+}
+const pane=(x,y,w,h,day)=>R(x-7,y-7,w+14,h+14,day?"#fff":"#6a5f94",6)+box(x,y,w,h,`90 60 ${w*1.35} ${h*1.35}`,(day?sky("#a9cdec","#eaf2fb")+skyline("#bccbdf","#a9bbd3"):sky("#232a5c","#5b4f8e")+skyline("#474684","#3a3a74","#ffd98a"))+`<g class="fl">${many(26,i=>C(90+(i*67)%330,-60+(i*43)%360,2.6,"#fff"))}</g>`)+R(x+w/2-2,y,4,h,day?"#fff":"#6a5f94")+R(x-12,y+h+5,w+24,9,day?"#e3e8f2":"#7d72a8",3);
+
+/* ---------- PEOPLE ---------- */
+const PL={
+ girl:{long:1,dress:"#e0457b",jac:"#2b2b38",jac2:"#1d1d28",hair:"#17141b",skin:"#c98a64",sk2:"#b3734e",coat:"#d9363f",coat2:"#b5242e",scarf:"#fbf1e2",hat:"#fbf1e2",hat2:"#e6d5bd",top:"#27459c",top2:"#1c3479",leg:"#86a8d6",leg2:"#6f92c2",shoe:"#fff",crew:1},
+ guy:{shirt:"#f4efe6",jac:"#7a4a2c",jac2:"#5f3820",hair:"#2a1b19",skin:"#c98a64",sk2:"#b3734e",coat:"#23735f",coat2:"#195647",scarf:"#f0b64a",hat:"#2b3550",hat2:"#3d4a6d",top:"#8d95a8",top2:"#757d91",leg:"#33405f",leg2:"#283350",shoe:"#fff",hood:1}};
+const N=[
+ {shirt:"#d9455f",jac:"#2f3f6e",jac2:"#243157",hair:"#1d1716",skin:"#8a5a3c",sk2:"#74482e",coat:"#e2a233",coat2:"#c2851f",scarf:"#7a3e8e",hat:"#7a3e8e",hat2:"#965aa9",top:"#e2a233",top2:"#c2851f",leg:"#2f3a5c",leg2:"#263050",shoe:"#5c3b2a"},
+ {long:1,dress:"#7b5cd6",jac:"#f1ece4",jac2:"#d8cfc2",hair:"#8d5a34",skin:"#edbf9d",sk2:"#d8a37e",coat:"#5a7fc4",coat2:"#4467a8",scarf:"#fff",hat:"#e88ba4",hat2:"#f3b0c1",top:"#5a9a82",top2:"#48806b",leg:"#3b3b55",leg2:"#2f2f47",shoe:"#5c3b2a"},
+ {shirt:"#59c2b5",jac:"#33323f",jac2:"#25242f",hair:"#241a20",skin:"#e6b387",sk2:"#cf986a",coat:"#6d5aa8",coat2:"#58478c",scarf:"#e2574f",hat:"#e2574f",hat2:"#ef7b73",top:"#c65b78",top2:"#a94863",leg:"#4a5370",leg2:"#3c4460",shoe:"#5c3b2a"},
+ {long:1,dress:"#f0b429",jac:"#8c2f45",jac2:"#702337",hair:"#1d1716",skin:"#a86f4b",sk2:"#905a39",coat:"#f0ece6",coat2:"#d6cfc4",scarf:"#2f8f80",hat:"#2f8f80",hat2:"#49ab9b",top:"#eadfcf",top2:"#d3c4ae",leg:"#2f3a5c",leg2:"#263050",shoe:"#5c3b2a"}];
+function face(e){
+ const k="#26181a";
+ const eyes={n:C(-11,-97,3.8,k)+C(11,-97,3.8,k)+C(-9.8,-98.4,1.2,"#fff")+C(12.2,-98.4,1.2,"#fff"),
+  t:L("M-17 -98h11M6 -98h11",k)+C(-11,-95.5,3,k)+C(11,-95.5,3,k)+L("M-17 -88q6 4 11 0M6 -88q6 4 11 0","#8c5148",2),
+  z:L("M-17 -97q6 5 11 0M6 -97q6 5 11 0",k),h:L("M-17 -94q6 -8 11 0M6 -94q6 -8 11 0",k)}[e];
+ const m={n:"M-7 -82q7 6 14 0",t:"M-7 -80q7 -4 14 0",z:"M-5 -81q5 4 10 0"}[e];
+ return eyes+(m?L(m,"#7a2f2b"):P("M-9 -85h18q-2 11 -9 11t-9 -11Z","#7a2f2b"))+L("M-17 -106q6 -3 11 -1M6 -107q6 -2 11 1",k,2.2);
+}
+function head(o,hat){
+ return (o.long?P("M-33 -104Q-36 -140 0 -140Q36 -140 33 -104L37 -52Q28 -44 16 -52L-16 -52Q-28 -44 -37 -52Z",o.hair):"")
+ +R(-8,-76,16,16,o.sk2,4)+C(-28,-95,6,o.sk2)+C(28,-95,6,o.sk2)+R(-28,-126,56,56,o.skin,25)+P("M10 -126Q28 -122 28 -98Q28 -74 8 -70Q22 -96 10 -126Z",o.sk2+"88")+face(o.eyes||"n")
+ +(hat?(o.long?P("M-30 -108Q-32 -88 -29 -74L-24 -104ZM30 -108Q32 -88 29 -74L24 -104Z",o.hair):"")+P("M-32 -112Q-32 -148 0 -148Q32 -148 32 -112Z",o.hat)+R(-34,-120,68,15,o.hat2,7)+C(0,-150,9,o.hat2)
+  :o.long?P("M-31 -90Q-38 -141 0 -141Q38 -141 31 -90Q28 -112 6 -124Q-22 -116 -31 -90Z",o.hair)
+  :P("M-30 -98Q-38 -140 -4 -143Q34 -146 30 -98L25 -106Q24 -118 12 -121Q-10 -112 -24 -118Z",o.hair));
+}
+function party(x,fy,k,o){
+ const j=o.jac,d=o.jac2,up=o.up;
+ return `<g transform="translate(${x} ${fy-62*k}) scale(${k})"><ellipse cy="61" rx="42" ry="6" fill="#1a224426"/><g class="bob" style="animation-delay:-${(x%7)*.4}s">`
+ +(o.dress?R(-17,8,12,34,o.skin,5)+R(5,8,12,34,o.sk2,5)+P("M-20 32h17v28h-23q-1 -8 6 -11Z","#1b1a24")+P("M20 32h-17v28h23q1 -8 -6 -11Z","#121119")
+  :R(-20,-4,17,56,"#2b3350",5)+R(3,-4,17,56,"#222a44",5)+R(-25,49,23,12,"#fff",6)+R(2,49,23,12,"#e9e6ee",6))
+ +(o.dress?P("M-24 -66H24L22 -30L38 16Q0 27 -38 16L-22 -30Z",o.dress)+P("M8 -66H24L22 -30L38 16Q26 21 14 22L10 -30Z","#0000001f")+P("M-13 -72Q0 -54 13 -72Z",o.skin)+R(-22,-33,44,6,"#ffffff66",3)+[[-14,-14],[4,-6],[-22,4],[18,4],[-2,10],[12,-20]].map(([a,b])=>C(a,b,1.9,"#fffc")).join("")
+  :P("M-28 -68H28L30 3Q0 11 -30 3Z",o.shirt)+P("M-14 -72L0 -50L14 -72Z",o.skin)+L("M-13 -70L-3 -48M13 -70L3 -48","#0003",3)+L("M-10 -66Q0 -46 10 -66","#f7cf4d",2.4))
+ +(up?P("M-32 -60Q-52 -74 -58 -118L-42 -122Q-36 -90 -20 -72Z",j)+P("M32 -60Q52 -74 58 -118L42 -122Q36 -90 20 -72Z",d)+C(-51,-124,9,o.skin)+C(51,-124,9,o.skin)
+  :P("M-32 -64Q-52 -56 -55 -12L-38 -8L-28 -40Z",j)+P("M32 -64Q52 -56 55 -12L38 -8L28 -40Z",d)+C(-46,-4,8.5,o.skin)+C(46,-4,8.5,o.sk2))
+ +P("M-36 -54Q-34 -69 -16 -70L-17 -44L-15 -4Q-26 -2 -36 -6Z",j)+P("M36 -54Q34 -69 16 -70L17 -44L15 -4Q26 -2 36 -6Z",d)+P("M-16 -71L-25 -52L-15 -36Z",d)+P("M16 -71L25 -52L15 -36Z",j)
+ +head(o)+(o.dress?C(-28,-83,3.2,"#f7cf4d")+C(28,-83,3.2,"#f7cf4d"):"")+`</g></g>`;
+}
+function person(x,fy,k,o){
+ if(o.fit==="party")return party(x,fy,k,o);
+ const fit=o.fit||"in",co=fit!=="in",a=co?o.coat:o.top,b=co?o.coat2:o.top2,hem=co?18:4;
+ const arm=o.up?P("M-32 -60Q-52 -74 -58 -118L-42 -122Q-36 -90 -20 -72Z",b)+P("M32 -60Q52 -74 58 -118L42 -122Q36 -90 20 -72Z",b)+C(-51,-124,9,o.skin)+C(51,-124,9,o.skin)
+  :P("M-32 -64Q-52 -56 -55 -12L-38 -8L-28 -40Z",b)+P("M32 -64Q52 -56 55 -12L38 -8L28 -40Z",b)+C(-46,-5,9,co?o.scarf:o.skin)+C(46,-5,9,co?o.scarf:o.skin);
+ return `<g transform="translate(${x} ${fy-62*k}) scale(${k})"><ellipse cy="61" rx="44" ry="6" fill="#1a224426"/><g class="bob" style="animation-delay:-${(x%7)*.4}s">`
+ +R(-20,-4,17,56,co?"#2a2f47":o.leg,5)+R(3,-4,17,56,co?"#22273d":o.leg2,5)
+ +(co?R(-23,34,21,27,"#7a4a30",6)+R(2,34,21,27,"#6a3f28",6)+R(-24,32,23,8,"#e9d9c3",4)+R(1,32,23,8,"#e9d9c3",4):R(-25,49,23,12,o.shoe,6)+R(2,49,23,12,o.shoe,6))
+ +arm+P(`M-36 -54Q-34 -68 -14 -70L14 -70Q34 -68 36 -54L${co?40:35} ${hem}Q0 ${hem+9} -${co?40:35} ${hem}Z`,a)+P(`M12 -70Q34 -68 36 -54L${co?40:35} ${hem}Q22 ${hem+6} 10 ${hem+6}Z`,b)
+ +(co?L("M-35 -38Q0 -30 35 -38M-37 -16Q0 -8 37 -16",b,2.5)+L(`M0 -66V${hem+4}`,"#ffffff66",2.5):o.crew?R(-20,-44,40,6,"#fff",3)+R(-20,-33,40,6,"#fff",3):o.hood?L("M-7 -62v18M7 -62v18","#fff",2.5)+P("M-20 -22h40l5 20h-50Z",o.top2):"")
+ +head(o,fit==="out")+(co?R(-24,-76,48,16,o.scarf,8)+R(6,-68,14,34,o.scarf,5):o.hood?L("M-22 -66Q0 -52 22 -66",o.top2,8):"")
+ +(o.add||"")+`</g></g>`;
+}
+let st={i:-1,v:{...START},pick:null,who:"girl",run:0,deck:Array(8).fill(0)};
+const mood=()=>st.v.s<25?"t":"n";
+const me=(x,fy,k,fit,o)=>person(x,fy,k,{...PL[st.who],eyes:mood(),fit,...o});
+const npc=(i,x,fy,k,fit,o)=>person(x,fy,k,{...N[i%4],fit,...o});
+function coon(x,fy,k,bag,o=""){
+ return `<g transform="translate(${x} ${fy-50*k}) scale(${k})"><ellipse cy="50" rx="58" ry="6" fill="#1a224426"/>`
+ +L("M34 34Q88 36 80 -16","#77727f",22)+`<path d="M34 34Q88 36 80 -16" stroke="#3b3743" stroke-width="22" fill="none" stroke-dasharray="11 15"/>`
+ +P("M-40 48Q-46 -22 0 -24Q46 -22 40 48Z","#7f7a88")+P("M-20 48Q-24 0 0 -2Q24 0 20 48Z","#c2bdc8")
+ +P("M-42 -74L-38 -98L-16 -86ZM42 -74L38 -98L16 -86Z","#4b4651")+P("M-48 -52Q-44 -92 0 -92Q44 -92 48 -52Q30 -18 0 -16Q-30 -18 -48 -52Z","#928d9b")
+ +P("M-46 -56Q-24 -74 -4 -56Q-14 -36 -34 -38ZM46 -56Q24 -74 4 -56Q14 -36 34 -38Z","#2c2831")+P("M-16 -38Q0 -50 16 -38Q12 -16 0 -16Q-12 -16 -16 -38Z","#ece8ee")
+ +C(-21,-54,6,"#fff")+C(21,-54,6,"#fff")+C(-20,-54,3,"#111")+C(22,-54,3,"#111")+C(0,-36,6,"#1c1820")
+ +(bag?R(-20,-26,13,30,"#e9c98f",6)+C(8,-8,11,"#d8432f")+P("M-34 -4L34 -4L28 46L-28 46Z","#d9a86c")+P("M8 -4L34 -4L28 46L10 46Z","#bf8d54"):"")+C(-33,14,9,"#4b4651")+C(33,14,9,"#4b4651")+o+`</g>`;
+}
+
+/* ---------- THINGS ---------- */
+const car=(x,y)=>G(x,y,1,R(0,0,520,150,"#e4313c",18)+R(0,98,520,14,"#fff")+R(0,0,520,16,"#a51a25",8)+many(5,i=>R(24+i*98,30,78,56,"#ffe7b3",8)+P(`M${70+i*98} 30h18l-22 56h-18z`,"#fff6dd"))+cap(4,-2,512)+many(3,i=>C(80+i*180,150,20,"#241a20")+C(80+i*180,150,8,"#8c7f86")));
+const laptop=(x,y,k=1)=>G(x,y,k,R(-72,-92,144,90,"#d6d9e6",9)+C(0,-48,9,"#a9aebf")+R(-86,-6,172,10,"#aab0c2",5));
+const table=(y,c="#c47f50",d="#9a5c33")=>W(y,16,c)+W(y+16,500,d);
+const wall=(a,b,y=320)=>W(-900,1500,a)+W(y,500,b)+W(y,6,"#00000022");
+const cup=(x,y)=>R(x-13,y-42,26,42,"#d9b48c",5)+R(x-13,y-42,26,14,"#fff8",4)+R(x-15,y-47,30,7,"#fff",3)+L(`M${x+3} ${y-46}l4 -18`,"#2f9a6a",4);
+const slice=(x,y,k=1)=>G(x,y,k,P("M-20 -14Q0 -24 20 -14L0 26Z","#f6c64f")+P("M-20 -14Q0 -24 20 -14L18 -8Q0 -17 -18 -8Z","#c9803d")+C(-5,-3,4.5,"#c93a2e")+C(6,3,4.5,"#c93a2e"));
+const bubble=(x,y,w,t,c="#fff",k="#17203f",tail=-1)=>R(x,y,w,38,c,17)+P(tail<0?`M${x+18} ${y+34}l-8 16l26 -14z`:`M${x+w-18} ${y+34}l8 16l-26 -14z`,c)+T(x+w/2,y+26,t,k,18);
+const lamp=(x,y)=>R(x-2.5,y,5,140,"#5b4a52")+P(`M${x-26} ${y}L${x-16} ${y-38}H${x+16}L${x+26} ${y}Z`,"#ffe2a3")+R(x-20,y+136,40,7,"#5b4a52",3);
+const shelf=(x,y,w,rows,seed=0)=>R(x,y,w,rows*62+8,"#7c4c33",4)+many(rows,r=>R(x+7,y+8+r*62,w-14,54,"#56331f")+many(((w-18)/13)|0,i=>{const h=34+((i*7+r*5+seed)%4)*5;return R(x+9+i*13,y+62+r*62-h,11,h,["#c94f45","#3f6fb5","#e0b04a","#5a9a82","#ead9bd","#8a5a9e"][(i*5+r*3+seed)%6],1)}));
+
+/* ---------- SCENES ---------- */
+const deskRoom=(extra,h,m)=>{const a=(d,l)=>{const r=(d-90)*Math.PI/180;return`M255 92L${255+Math.cos(r)*l} ${92+Math.sin(r)*l}`};
+ return wall("#4a4480","#3a3568")+pane(460,58,150,130)+C(255,92,44,"#2b2758")+C(255,92,38,"#fff6e0")+L(a(h,20),"#17203f",6)+L(a(m,30),"#17203f",4)+C(255,92,4,"#d3202c")
+ +me(400,398,1.3,"in")+table(318)+laptop(400,320,.95)+R(236,300,92,18,"#3f6fb5",3)+R(244,284,78,16,"#e0b04a",3)+R(240,270,84,14,"#c65b78",3)+R(540,280,30,38,"#f7efe6",5)+R(540,292,30,14,"#d3202c")+extra};
+const ART={
+ title:()=>sky("#7f8fd0","#ffd0c2")+C(560,110,38,"#fff0d0")+skyline("#a79bc9","#9186b9","#ffe6a8")+car(470,178)+ground(326)+me(350,374,1.15,"out")+coon(235,370,.75),
+ subway:()=>W(-900,1500,"#e4e8ee")+W(-900,960,"#cdd4de")+W(60,22,"#d3202c")+T(400,77,"SIGNAL PROBLEM  ·  SIGNAL PROBLEM","#fff",15)
+  +many(7,i=>i===3?R(-110+i*150,96,120,264,"#5f7f72")+W(0,0,"#000")+R(-110+i*150,140,120,30,"#f4f1e6")+T(-50+i*150,161,"BLOOR","#1c2b27",18)+R(-110+i*150,322,120,38,"#f3c62f")+R(-120+i*150,92,12,270,"#a9b2bf")+R(8+i*150,92,12,270,"#a9b2bf"):R(-104+i*150,104,108,92,"#2c3a4c",12)+R(-104+i*150,150,108,16,"#f4f1e688")+R(-112+i*150,214,124,34,"#c93a42",8)+R(-112+i*150,246,124,40,"#a92d35",8))
+  +W(336,300,"#8b93a1")+W(336,8,"#6d7584")+npc(0,248,352,1,"coat",{eyes:"t"})+npc(1,615,352,1,"coat",{eyes:"t"})+npc(2,120,352,1,"coat")+npc(3,700,352,1,"coat")+R(478,-300,7,700,"#f0c33a")+me(500,384,1.25,"coat"),
+ stop:()=>sky("#93a8cf","#eef1f8")+skyline("#b9c4db","#a7b4cf")+ground(322)+R(270,96,300,12,"#5a6680",4)+cap(270,94,300)+R(280,108,8,230,"#5a6680")+R(552,108,8,230,"#5a6680")+R(288,112,264,190,"#dfeaf655")+R(300,276,150,10,"#8a6a52",3)+R(312,286,8,46,"#5a6680")+R(430,286,8,46,"#5a6680")
+  +R(596,70,8,270,"#5a6680")+R(566,60,68,72,"#d3202c",8)+T(600,88,"NEXT","#fff",16)+T(600,116,"2 min","#fff",20)+npc(3,325,350,1,"out",{eyes:"t"})+npc(0,498,350,1,"out",{eyes:"t"})+me(410,380,1.2,"out")+P("M-500 392Q100 384 400 390T1300 386V900H-500Z","#9aa6bd"),
+ lecture:()=>W(-900,1500,"#8a5a42")+P("M-500 -900H1300V60Q400 160 -500 60Z","#f3e2c1")+P("M-500 60Q400 160 1300 60V78Q400 182 -500 78Z","#c9a56e")+many(9,i=>R(-40+i*110,100+Math.abs(4-i)*-6,14,120,"#d9b98a"))
+  +many(3,r=>many(20,i=>{const x=-180+i*62+(r%2)*31,y=186+r*36;return C(x,y,14,N[(i*3+r)%4].skin)+P(`M${x-15} ${y-1}Q${x-15} ${y-17} ${x} ${y-17}T${x+15} ${y-1}Q${x} ${y-11} ${x-15} ${y-1}Z`,N[(i+r)%4].hair)+P(`M${x-22} ${y+38}q2 -25 22 -25t22 25z`,N[(i*3+r)%4].coat)})+W(218+r*36,10,["#7a4a30","#6d4029","#613722"][r]))
+  +npc(1,268,412,1.2,"in")+npc(0,532,412,1.2,"in",{eyes:"t"})+me(400,414,1.3,"in")+table(330,"#a8683f","#7a4627")+laptop(268,332,.65)+laptop(400,334,.75)+laptop(532,332,.65)+bubble(180,70,268,"This won't be on the slides"),
+ tutorial:()=>wall("#dfe6df","#b7a48f")+R(270,60,250,130,"#fff",6)+R(270,60,250,130,"none",6,'stroke="#8d97a8" stroke-width="6"')+T(395,104,"Reading:","#3f6fb5",22)+T(395,140,"who did it?","#d3202c",28)+pane(590,70,130,120,1)+npc(3,210,340,1.15,"in",{eyes:"h"})
+  +npc(2,292,424,1.1,"in",{eyes:"t"})+npc(0,508,424,1.1,"in",{eyes:"t"})+npc(1,615,424,1.1,"in",{eyes:"t"})+me(400,414,1.25,"in")+table(330,"#e6d3b3","#bfa47e")+laptop(400,334,.75)+R(270,318,50,12,"#3f6fb5",2)+R(486,318,50,12,"#e0b04a",2)+R(594,312,44,18,"#c65b78",2),
+ truck:()=>sky("#9db8de","#eef3fb")+skyline("#c3cfe3","#b1c0d8")+R(-60,130,250,230,"#e9e4dc")+R(-60,130,250,34,"#4b8a5f")+T(110,154,"SALAD","#fff",20)+R(70,180,100,90,"#cfe3ee",4)+R(84,196,72,50,"#fff",6)+T(120,230,"$20","#d3202c",26)+cap(-60,128,250)+ground(326)
+  +R(400,110,300,218,"#f2b233",16)+R(400,268,300,22,"#d3202c")+R(424,156,150,82,"#4b2d22",6)+G(500,240,.62,head({...N[2],eyes:"h"})+R(-24,-150,48,18,"#fff",7)+R(-30,-136,60,16,"#fff",5))+R(418,236,162,10,"#fff",3)+P("M412 156H588L602 122H426Z","#fff")+many(4,i=>P(`M${426+i*46} 122h22l-6 34h-24z`,"#d3202c"))+R(604,152,78,96,"#2c2024",5)+T(643,186,"FRIES","#fff",18)+T(643,222,"$9","#ffcf5c",30)+cap(402,108,296)+C(460,326,26,"#241a20")+C(460,326,10,"#b7afb4")+C(640,326,26,"#241a20")+C(640,326,10,"#b7afb4")
+  +npc(1,368,364,1.05,"out")+me(270,378,1.2,"out"),
+ cafe:()=>wall("#f0dcc6","#a9795a")+pane(170,70,120,120,1)+R(420,36,240,96,"#2d3a3a",6)+T(540,66,"Latte  $9","#fff",20)+T(540,92,"Sandwich  $12","#fff",20)+T(540,118,"Water  no","#ffcf5c",20)+npc(3,560,350,1.05,"in",{eyes:"t"})+R(450,238,260,120,"#7a4a30",6)+R(440,230,280,14,"#e9d3b5",4)+R(620,170,70,60,"#c9ced8",6)+R(634,196,42,34,"#4a5264",3)+cup(486,231)+cup(518,231)
+  +npc(0,412,362,1.05,"coat",{eyes:"h"})+npc(2,330,366,1.05,"coat",{eyes:"t"})+me(228,378,1.2,"coat"),
+ group:()=>wall("#f2b8a2","#a45d55")+lamp(196,190)+R(190,214,230,110,"#5b77b5",22)+R(180,240,36,90,"#4b65a0",14)+R(394,240,36,90,"#4b65a0",14)+me(305,396,1.25,"in")+R(170,318,270,14,"#c47f50",5)+R(186,332,240,500,"#9a5c33")+laptop(305,320,.78)
+  +R(452,8,184,384,"#11152a",30)+box(460,16,168,368,"0 0 168 368",R(0,0,168,368,"#241a3d",22)+many(7,r=>many(17,i=>C(4+i*10+(r%2)*5,96+r*12,4,["#5a4a86","#6d5a9e","#483a70","#8a4a5e"][(i*3+r*2)%4])))
+   +R(46,84,76,44,"#0d1022",5)+T(84,102,"HOME   AWAY","#9fb0d8",9)+T(84,121,"98 · 96","#ffcf5c",19)+P("M-10 186H178V300H-10Z","#d79a5b")+P("M-10 186H178V192H-10Z","#b0202c")+L("M50 300L62 192H106L118 300M20 192Q24 262 84 266T148 192","#fff",2.5)
+   +R(80,150,8,46,"#3a3f58")+R(58,140,52,32,"#fff",3)+R(72,150,24,16,"none",0,'stroke="#d3202c" stroke-width="2.5"')+L("M74 172h20","#e8752e",3.5)+L("M75 173l4 14h10l4 -14","#fff",1.5)+C(84,164,6,"#e8752e")
+   +many(5,i=>{const x=[34,62,104,132,80][i],y=[232,214,218,240,252][i],c=i%2?"#b0202c":"#fff";return C(x,y-22,5,"#6b4027")+R(x-6,y-17,12,14,c,3)+L(`M${x-3} ${y-3}v10M${x+3} ${y-3}v10`,"#3a2a30",3)})
+   +P("M0 0H168V58H0Z","#0006")+many(3,i=>R(8+i*51,9,48,3,i<2?"#fff":"#fff7",2))+C(22,33,13,"#e2574f")+C(22,33,11,"#241a3d")+C(22,33,9.5,N[0].skin)+P("M13 31Q13 23 22 23T31 31Q22 27 13 31Z","#1d1716")+T(41,38,"jordan","#fff",14,"start")+T(88,38,"8m","#fffb",13,"start")
+   +R(12,272,144,30,"#fff",8)+T(84,293,"BEST NIGHT EVER","#d3202c",15)+R(10,326,118,28,"none",14,'stroke="#fff" stroke-width="1.6"')+T(24,345,"Send message","#fff",12,"start")+P("M147 352l-10 -11q-3 -8 4 -9q4 0 6 4q2 -4 6 -4q7 1 4 9z","#fff"))
+  +R(470,66,148,40,"#fffffff2",11)+T(480,83,"Group 14","#17203f",13,"start")+T(480,99,"jordan?? the slides??","#56607f",13,"start"),
+ doc:()=>wall("#8f9bc9","#5a5f94")+pane(180,56,130,120)+me(265,424,1.25,"in",{eyes:"t"})+table(330)+R(366,70,290,206,"#1d2238",12)+R(376,80,270,186,"#e8ecf5",5)+R(376,80,270,24,"#fff",4)+R(386,86,12,12,"#3f7be0",2)+T(406,97,"FINAL_final_v7","#17203f",13,"start")+R(420,114,182,152,"#fff")
+   +[["Priya","#c65b78",440,140],["Sam","#2f8f80",520,162],["Jordan","#e2852a",448,196],["Anonymous Raccoon","#6d5aa8",434,232]].map(([n,c,x,y])=>L(`M${x} ${y}v16`,c,2.5)+R(x,y-14,n.length*7.6+14,16,c,3)+T(x+6,y-2,n,"#fff",12,"start")).join("")+P("M340 326L366 276H656L682 326Z","#c3c9d8")+P("M372 312L382 284H640L650 312Z","#7c849b")+R(336,324,350,9,"#a3aabd",4)+cup(180,331),
+ robarts:()=>sky("#3c4a92","#d79db5")+skyline("#6c6aa6","#5e5d99","#ffdf94",0)
+  +P("M376 336L404 130L516 78L640 130L668 336Z","#c0b6ae")+P("M516 78L640 130L668 336H516Z","#a39892")+P("M462 84L520 34L540 336H500Z","#d8cec5")+many(5,r=>R(418-r*5,152+r*34,66,14,"#5a5160",2)+R(548,152+r*34,82+r*5,14,(r+1)%2?"#ffe29b":"#5a5160",2))+R(496,292,46,44,"#ffe29b",3)+R(517,292,4,44,"#5a5160")+R(478,264,82,22,"#3a3344",3)+T(519,280,"ROBARTS","#fff",14)+cap(462,84,58)+cap(404,130,58)+cap(545,120,95)
+  +R(76,112,214,228,"#a9503f")+many(9,i=>L(`M${80+(i*47)%150} ${126+(i*31)%70}h16`,"#94412f",3))+R(68,100,230,16,"#f0e2cc",3)+cap(68,99,230)
+  +[96,160,224].map(x=>R(x-5,130,50,48,"#f0e2cc",4)+R(x,135,40,38,"#ffe29b",2)+R(x+18.5,135,3,38,"#f0e2cc")+R(x-8,177,56,6,"#f0e2cc",2)+cap(x-7,176,54)).join("")
+  +R(76,192,214,34,"#22395f")+T(183,216,"STUDENT CLUB HOUSE","#fff",16)
+  +R(84,240,124,74,"#f0e2cc",4)+box(90,246,112,62,"0 0 112 62",R(0,0,112,62,"#ffdf94")+L("M0 6Q28 18 56 6T112 6","#c93a2e",2)+many(6,i=>C(10+i*18,12-(i%2)*3,3,["#d3202c","#3f7be0","#2f9a6a"][i%3]))+G(26,92,.42,head({...N[1],eyes:"h"}))+G(58,90,.42,head({...N[0],eyes:"h"}))+G(90,92,.42,head({...N[3],eyes:"h"}))+R(0,54,112,10,"#8a5a3c"))+many(6,i=>P(`M${80+i*22} 228h22l-3 16q-8 6 -16 0z`,i%2?"#fff":"#d3202c"))
+  +R(222,238,56,102,"#f0e2cc",4)+R(228,244,44,96,"#2f6b57",3)+R(234,251,32,44,"#ffe29b",3)+C(266,312,3,"#ffd35c")
+  +ground(334)+L("M152 372L160 300M214 372L206 300","#5b3a26",5)+R(144,290,78,70,"#2d3a3a",5)+R(144,290,78,70,"none",5,'stroke="#8a5a3c" stroke-width="5"')+T(183,313,"FREE","#fff",19)+T(183,332,"PIZZA","#ffcf5c",19)+slice(183,345,.5)+me(342,384,1.2,"out"),
+ rink:()=>sky("#3a4486","#c99ac0")+P("M150 320Q120 190 176 70Q212 180 200 320Z","#cfd3e6")+P("M330 320Q352 180 300 40Q250 170 280 320Z","#b9bfd9")+many(7,i=>R(166,120+i*26,26,9,"#ffe29b",2)+R(292,96+i*30,26,9,"#ffe29b",2))+R(196,270,96,50,"#dfe2ef",22)+R(500,120,70,200,"#5c5f9c")+R(590,80,80,240,"#51548f")+R(-300,110,380,220,"#51548f")+R(700,130,500,200,"#5c5f9c")
+  +P("M-500 312Q400 300 1300 312V900H-500Z","#fff")+[..."TORONTO"].map((c,i)=>T(156+i*36,322,c,["#e2574f","#f0a63c","#f3d14e","#57b87b","#4aa3d8","#7a6cd0","#d765a4"][i],54)).join("")+P("M-500 326Q400 316 1300 326V900H-500Z","#cfe4f5")+L("M150 366Q300 352 420 372M430 384Q560 366 700 378","#fff",3)+L("M100 330Q400 -40 700 330","#e9edf7",9)
+  +npc(1,665,356,1,"out",{eyes:"h",up:1})+npc(0,572,358,1,"out",{eyes:"h",up:1})+me(482,384,1.2,"out"),
+ frat:()=>sky("#1f2350","#7a4a8a")+C(250,96,24,"#fff0d0")+P("M370 130L530 46L690 130Z","#5b2430")+L("M372 124L530 42L688 124","#fff",11)+R(386,130,288,210,"#a8453f")+R(530,130,144,210,"#933a38")+T(530,106,"ΦΟΜΟ","#ffe3c4",26)+R(376,120,308,16,"#fff3e8",4)+[392,456,590,656].map(x=>R(x,136,14,204,"#f3e6dc",2)).join("")
+  +R(414,156,34,44,"#ff6fa8",3)+R(478,156,34,44,"#69d9e8",3)+R(548,156,34,44,"#ffd35c",3)+R(612,156,34,44,"#ff6fa8",3)+R(414,236,34,48,"#ffd35c",3)+R(612,236,34,48,"#69d9e8",3)+R(500,232,62,108,"#ffd98a",4)+R(506,238,50,102,"#e0703f",2)+many(10,i=>C(388+i*32,142+(i%2)*7,5,["#ffd35c","#ff6fa8","#69d9e8"][i%3]))+T(470,222,"♪","#fff",28)+T(604,222,"♫","#fff",28)
+  +ground(334,"#dfe4f6","#b9c1e0")+npc(2,488,352,.88,"party",{eyes:"h"})+npc(3,428,360,.95,"party",{eyes:"h"})+npc(0,615,356,.95,"party",{eyes:"h",up:1})+npc(1,360,368,1.05,"party",{eyes:"h"})+me(262,384,1.25,"party"),
+ karaoke:()=>wall("#3b2358","#2a1842")+C(400,40,210,"#5a2f7e")+R(286,6,228,106,"#0f1024",8)+R(294,14,212,90,"#c43a7d",4)+T(400,54,"♪ la la laaa ♪","#fff",26)+T(400,86,"(everybody!)","#ffe29b",20)+C(232,60,24,"#dfe4f6")+many(6,i=>R(214+i%3*13,46+(i/3|0)*14,10,10,["#ff6fa8","#69d9e8","#ffd35c"][i%3],2))+R(230,-900,4,936,"#dfe4f6")+many(12,i=>C(170+i*42,200+(i*37)%90,6,["#ff6fa855","#69d9e855","#ffd35c55"][i%3]))
+  +R(440,240,260,100,"#7a2f4e",20)+npc(1,590,352,1.05,"in",{eyes:"h",up:1})+npc(0,500,356,1.05,"in",{eyes:"h"})+npc(2,218,358,1.05,"in",{eyes:"h",up:1})+me(360,384,1.25,"in",{add:L("M46 -8L38 -40","#22263c",7)+C(37,-46,9,"#aab2c8")}),
+ raccoon:()=>sky("#4d5590","#e2a6ad")+skyline("#8079ae","#736ca2","#ffdf94")+R(-300,60,460,300,"#8b4238")+many(8,r=>many(9,i=>R(-300+(r%2)*-26+i*52,70+r*33,46,26,"#9c5044",2)))+R(150,60,14,300,"#74362e")+R(92,190,44,150,"#3f5a52",4)+C(128,268,4,"#ffd35c")+R(84,176,60,14,"#ffe29b",3)
+  +R(560,196,104,142,"#4f7a68",8)+R(612,196,52,142,"#406756",8)+R(550,184,124,18,"#5f907c",6)+cap(550,182,124)+ground(332)+me(280,380,1.25,"out")+coon(465,380,1.4,1),
+ laundry:()=>wall("#cfe6e3","#93a9b5")+many(30,i=>R(-300+(i%15)*92,-20+(i/15|0)*70,88,66,i%2?"#c6dfdc":"#d6ebe8",3))+R(300,34,200,54,"#fff",6)+T(400,58,"Please don\u2019t touch","#17203f",16)+T(400,77,"other people\u2019s laundry","#17203f",16)
+  +many(9,i=>{const x=-110+i*114,c=["#c94f45","#3f6fb5","#e0b04a","#5a9a82","#8a5a9e"][i%5];return R(x,172,106,166,"#f4f6fa",8)+R(x,172,106,30,"#dbe1ec",8)+C(x+20,187,6,"#8f9bb3")+R(x+54,180,42,14,"#1d2238",3)+T(x+75,191,i===5?"1 MIN":"FULL",i===5?"#ffcf5c":"#8fe3b4",10)+C(x+53,264,40,"#aeb8cb")+C(x+53,264,32,"#33415c")+P(`M${x+24} 270q12 -18 28 -6t30 -4q0 32 -29 34q-26 -2 -29 -24z`,c)+P(`M${x+34} 250q10 -12 22 -4l-8 14z`,"#fff9")})
+  +P("M446 172Q440 146 468 146Q478 126 502 138Q530 128 538 150Q560 154 554 172Z","#3f6fb5")+P("M470 172Q474 150 498 154Q522 152 526 172Z","#c65b78")+P("M500 148q14 -10 24 2l-6 12z","#fff")+[462,498,540].map(x=>P(`M${x} 176q-6 10 0 13q6 -3 0 -13z`,"#5fa8e0")).join("")
+  +npc(2,232,356,1.05,"in",{eyes:"t"})+me(370,384,1.25,"in",{eyes:st.v.s<25?"t":"n"})+P("M426 334H536L522 384H440Z","#f0f3f8")+many(5,i=>R(442+i*17,344,9,30,"#c4cede",3))+R(420,328,122,12,"#dbe1ec",5),
+ desk:()=>deskRoom("",355.5,306),
+ wifi:()=>deskRoom(R(594,300,60,16,"#22263c",4)+L("M606 300v-26M642 300v-26","#22263c",4)+C(608,308,3,"#ff5a5a")+C(620,308,3,"#ff5a5a")+C(640,-10,0,"#000")+C(330,190,32,"#fff")+L("M313 186Q330 170 347 186M320 195Q330 186 340 195","#17203f",4.5)+C(330,204,4,"#17203f")+L("M314 208L346 172","#d3202c",5),353,276),
+
+ /* endings */
+ asleep:()=>wall("#e6d5bd","#a5825f")+shelf(130,40,150,4)+shelf(520,40,170,4,3)+shelf(-200,40,300,4,1)+shelf(720,40,300,4,2)+pane(335,60,130,120)
+  +P("M330 340Q330 262 400 262T470 340Z",PL[st.who].top)+table(330)+R(312,312,120,18,"#3f6fb5",3)+R(320,296,104,16,"#e0b04a",3)+G(368,276,1.05,`<g transform="translate(0 98)">${head({...PL[st.who],eyes:"z"})}</g>`,-78)+R(500,286,60,44,"#c94f45",3)+cup(590,331)+T(446,232,"z","#5b4a72",30)+T(472,204,"Z","#5b4a72",40)+T(506,168,"Z","#5b4a72",54),
+ broke:()=>wall("#c9dfe6","#8a9aa8")+R(230,50,340,54,"#d3202c",8)+T(400,86,"EVERY CLUB, ONE NIGHT","#fff",25)+pane(600,130,110,110)+npc(1,265,400,1.1,"in",{eyes:"h"})+npc(0,555,400,1.1,"in")+me(400,420,1.3,"in",{eyes:"h",up:1,add:slice(-51,-140,1)+slice(51,-140,1)})+table(326,"#fff","#dfe4ee")
+  +many(4,i=>R(190+i*3,312-i*14,92,13,i%2?"#e9d3b5":"#d9b98f",2))+many(3,i=>R(520+i*3,312-i*14,92,13,i%2?"#e9d3b5":"#d9b98f",2))+R(338,306,124,20,"#e9d3b5",3)+slice(372,302,.9)+slice(428,302,.9),
+ legend:()=>sky("#2a3a8c","#f09aa8")+skyline("#6f6cb4","#5f5da6","#ffdf94")+ground(330)+R(200,2,400,46,"#d3202c",10)+T(400,36,"CAMPUS LEGEND","#fff",32)+R(214,46,5,290,"#7a6a8a")+R(581,46,5,290,"#7a6a8a")+R(330,316,140,70,"#f3c84a",8)+R(330,316,140,14,"#ffe08a",6)+T(400,366,"A+","#8a5a10",32)
+  +npc(3,150,362,1,"out",{eyes:"h",up:1})+npc(1,250,372,1.05,"out",{eyes:"h",up:1})+npc(0,550,372,1.05,"out",{eyes:"h",up:1})+npc(2,650,362,1,"out",{eyes:"h",up:1})+me(400,318,1.1,"coat",{eyes:"h",up:1,add:P("M-24 -134L-28 -162L-12 -148L0 -168L12 -148L28 -162L24 -134Z","#f7cf4d")})+many(34,i=>R(140+(i*97)%520,90+(i*53)%200,8,8,["#ffd35c","#ff6fa8","#69d9e8","#fff"][i%4],2,`transform="rotate(${i*40} ${144+(i*97)%520} ${94+(i*53)%200})"`)),
+ balanced:()=>sky("#8fb6e6","#fdeee4")+C(580,96,34,"#fff3cf")+skyline("#b7c8e4","#a5b9da")+ground(326)+C(560,330,44,"#fff")+C(560,268,32,"#fff")+C(560,220,24,"#fff")+C(552,216,3,"#17203f")+C(568,216,3,"#17203f")+P("M560 222l22 5l-22 4z","#ee8a35")+R(536,238,48,10,"#d3202c",5)+R(570,240,10,28,"#d3202c",3)+R(538,196,44,6,"#22263c",2)+R(546,168,28,30,"#22263c",3)+L("M530 264L498 244M590 264L622 244","#7a4a30",5)
+  +npc(1,230,366,1.08,"out",{eyes:"h"})+npc(0,455,366,1.08,"out",{eyes:"h",up:1})+me(342,382,1.22,"out",{eyes:"h"}),
+ dean:()=>wall("#dfe9ef","#b9c4cf")+shelf(-200,40,340,4,1)+R(180,44,136,92,"#c79a45",4)+R(190,54,116,72,"#fffaf0")+T(248,82,"Dean's List","#17203f",18)+T(248,104,"Congrats!","#56607f",14)+C(290,114,8,"#d3202c")+R(500,64,70,30,"#2f8f80",6)+T(535,85,"OPEN","#fff",18)
+  +R(450,250,180,110,"#7d879b",8)+R(440,240,200,16,"#c9d0dc",5)+R(508,196,10,50,"#7d879b")+R(446,110,178,96,"#1d2238",10)+R(454,118,162,80,"#8fd6ff",5)+C(505,140,5,"#17203f")+C(565,140,5,"#17203f")+L("M512 152q23 16 46 0","#17203f",4)+T(535,190,"See you, friend","#17203f",17)+R(466,212,34,28,"#e9d3b5",3)+me(340,380,1.3,"coat",{eyes:"n"})+R(384,322,40,50,"#e9d3b5",3)+L("M394 322q10 -18 20 0","#a07b4f",3),
+ famous:()=>sky("#8fb6e6","#fbeee6")+skyline("#b7c8e4","#a5b9da")+ground(318)+many(8,i=>npc(i+1,90+i*88,344+(i%2)*6,.85,"out",{eyes:"h",up:i%2}))+bubble(170,96,110,"omg hi!!")+bubble(330,44,120,"it's them","#fff","#17203f",1)+me(370,382,1.25,"out",{eyes:"h",up:1})
+  +person(560,382,1.15,{hair:"#9aa0ad",skin:"#e6b387",sk2:"#cf986a",coat:"#4a5064",coat2:"#3b4052",scarf:"#8f949f",top:"#4a5064",top2:"#3b4052",leg:"#2a2f47",leg2:"#22273d",shoe:"#222",eyes:"t",fit:"coat"})+R(526,300,72,46,"#fff",4)+T(562,322,"we need","#d3202c",15)+T(562,339,"to talk","#d3202c",15),
+ rested:()=>wall("#f8e3b8","#d9a877")+pane(200,56,130,118,1)+C(300,84,16,"#ffd35c")+R(470,70,110,80,"#fff",4)+T(525,104,"notes","#56607f",18)+T(525,130,"(blank)","#b4bddb",16)+R(220,196,360,160,"#8a5a3c",18)+R(236,214,328,120,"#f3ece2",12)+R(330,212,140,66,"#fff",22)
+  +G(400,262,1.15,`<g transform="translate(0 98)">${head({...PL[st.who],eyes:"z"})}</g>`)+P("M214 300Q300 276 400 288T586 300V400H214Z","#5a84c9")+P("M214 300Q300 276 400 288T586 300V318Q490 300 400 306T214 318Z","#fff")+many(5,i=>C(250+i*76,356,9,"#ffffff66"))+T(436,186,"z","#8a5a3c",24)+T(456,164,"Z","#8a5a3c",34),
+ coffee:()=>wall("#e6d5bd","#a5825f")+shelf(-200,40,320,4,1)+shelf(150,40,130,4)+shelf(540,40,150,4,3)+shelf(720,40,300,4,2)+pane(345,60,130,110)+coon(545,392,1.3,0,`<g stroke="#22263c" stroke-width="4" fill="#ffffff44"><circle cx="-21" cy="-54" r="13"/><circle cx="21" cy="-54" r="13"/><path d="M-8 -54h16"/></g>`)+me(350,406,1.3,"in",{eyes:"t"})+table(326)
+  +[182,216,250,440,474].map(x=>cup(x,327)).join("")+cup(233,281)+laptop(350,328,.8)+R(506,308,86,18,"#3f6fb5",3)+R(512,294,74,14,"#e0b04a",3),
+ chat:()=>wall("#7c6cd0","#5a4aa6")+C(400,200,190,"#8f80dc")+me(400,392,1.5,"in",{eyes:"h"})+bubble(166,86,128,"where r u")+bubble(500,70,132,"come outside","#ffe29b","#17203f",1)+bubble(174,158,120,"BESTIE","#ff8fb5")+bubble(506,140,128,"u up??","#fff","#17203f",1)+bubble(170,232,120,"karaoke?","#a9e6d4")+bubble(498,212,140,"wait for me","#a9d4ff","#17203f",1)
+  +R(508,282,64,112,"#11152a",11)+R(513,288,54,100,"#2a3156",7)+R(526,316,26,14,"none",3,'stroke="#fff" stroke-width="2"')+R(528,318,4,10,"#ff5a5a")+T(540,356,"2%","#ff8f8f",20),
+ awake:()=>sky("#2a3265","#a07aa8")+skyline("#5b5b98","#4e4e8c","#ffdf94")+car(560,176)+ground(326)+R(186,70,8,270,"#5a6680")+R(156,60,68,60,"#d3202c",8)+T(190,86,"MON","#fff",18)+T(190,108,"6 am","#fff",18)+me(370,382,1.35,"out",{eyes:"t",add:P("M-34 -140Q-36 -168 0 -172Q36 -168 34 -140Q18 -148 0 -142Q-18 -148 -34 -140Z","#fff")+cap(-50,-62,26)+cap(24,-62,26)})+cup(470,384)+cup(500,386),
+ barely:()=>sky("#93a8cf","#f3e9ee")+skyline("#b9c4db","#a7b4cf")+ground(326)+R(196,50,7,300,"#7a6a8a")+R(597,50,7,300,"#7a6a8a")+`<g transform="rotate(-3 400 62)">`+R(196,38,410,50,"#fff",5)+T(400,73,"YOU MADE IT (SORT OF)","#d3202c",28)+`</g>`+me(355,382,1.3,"out",{eyes:"t",add:`<g transform="translate(19 -80) rotate(-28)">${R(-10,-4.5,20,9,"#f8e6cd",4)+R(-3.5,-4.5,7,9,"#e0b98f")}</g>`})+coon(500,380,1.1,0,L("M33 14Q56 -20 34 -66","#4b4651",12))
+};
+const DRY=new Set("subway,lecture,tutorial,cafe,group,doc,karaoke,desk,wifi,laundry,asleep,broke,dean,rested,coffee,chat".split(","));
+const ALT={title:"Your character and a raccoon waiting in the snow beside a red streetcar",subway:"Your character standing in a stopped subway car with its doors open",stop:"Your character at a snowy streetcar stop",lecture:"Your character in a packed lecture hall",tutorial:"Your character in a silent tutorial",truck:"Your character in line at a snowy food truck",cafe:"Your character at the back of a coffee line",group:"Your character on the couch, beside a phone showing Jordan's basketball game story",doc:"Your character beside a laptop with an empty shared document",robarts:"Your character in the snow between Robarts Library and a student club house with a free pizza sign",rink:"Your character skating in front of a Toronto sign",frat:"Your character watching friends in party outfits lined up outside a frat house at night",karaoke:"Your character holding a microphone in a karaoke room",raccoon:"A raccoon holding a bag of groceries in a snowy alley",laundry:"Your character in a laundry room, beside a pile of wet clothes on a machine",desk:"Your character at a desk late at night",wifi:"Your character at a desk with no wifi"};
+
+/* ---------- GAME ---------- */
+const store={get(){try{return+localStorage.getItem("weeks")||0}catch{return 0}},set(n){try{localStorage.setItem("weeks",n)}catch{}}};
+const deal=n=>WEEK.map(()=>n===0?0:n===1?1:Math.random()<.5?0:1);
+const scene=()=>WEEK[st.i]?.[st.deck[st.i]];
+const clamp=n=>Math.max(0,Math.min(100,n));
+const dead=()=>st.v.s<=0||st.v.m<=0;
+const show=k=>k==="g"?(st.v.g/25).toFixed(1):k==="m"?"$"+st.v.m:st.v[k]+"%";
+const COL={g:"#8fc4ff",s:"#c6b3ff",m:"#8fe3b4",f:"#ffb0c4"};
+const delta=d=>Object.keys(NAMES).filter(k=>d[k]).map(k=>{const n=d[k],a=Math.abs(n);return`<li class="${n>0?"pos":"neg"}">${NAMES[k]} ${n>0?"+":"−"}${k==="m"?"$"+a:k==="g"?(a/25).toFixed(1):a+"%"}</li>`}).join("");
+let now="title";
+function frame(){
+ const b=$("pic").getBoundingClientRect(),r=b.width/Math.max(1,b.height),s=$("pic").firstElementChild;if(!s)return;
+ const w=r>=1.2?400*r:480,h=w/r;s.setAttribute("viewBox",`${400-w/2} ${400-h} ${w} ${h}`);
+}
+function paint(a,alt){
+ now=a;$("pic").innerHTML=`<svg aria-hidden="true">${ART[a]()}</svg>`;$("pic").setAttribute("aria-label",alt);
+ $("stage").classList.toggle("dry",DRY.has(a));frame();
+}
+function draw(focus){
+ const sc=scene(),over=st.i>=WEEK.length,end=over&&ending(st.v);
+ paint(sc?sc.art:over?end[0]:"title",sc?ALT[sc.art]:over?"Your ending: "+end[1]:ALT.title);
+ $("hud").style.display=st.i<0?"none":"";
+ $("hud").innerHTML=Object.keys(NAMES).map(k=>`<li><span>${NAMES[k]}</span><b>${show(k)}</b><i style="--w:${st.v[k]}%;--c:${COL[k]}"></i></li>`).join("");
+ const top=sc?`<div class="when"><span>${sc.day}, ${sc.place}</span><span class="dots" role="img" aria-label="Scene ${st.i+1} of 8">${many(8,i=>`<i class="${i<=st.i?"on":""}"></i>`)}</span></div>`:"";
+ let h;
+ if(st.i<0)h=`<h1 tabindex="-1">Survive the week</h1><p>It's winter, you're a first-year at UofT, and you have $60 and a midterm on Monday. Don't run out of sleep or money.</p><div class="who" role="group" aria-label="Choose your player">${Object.keys(PL).map(w=>`<button data-w="${w}" aria-pressed="${st.who===w}"><svg viewBox="-46 -160 92 92" aria-hidden="true">${head({...PL[w],eyes:"n"},1)}</svg>${w==="girl"?"Female":"Male"}</button>`).join("")}</div><div class="row"><button class="go" id="next">Start Monday</button><p class="by">A game by Bani</p></div>`;
+ else if(over)h=`<h1 tabindex="-1">${end[1]}</h1><p>${end[2]}</p>${dead()?"":`<p class="mark">Monday's midterm: ${grade(st.v)}%</p>`}<div class="row"><button class="go" id="again">Play a new week</button><button class="ghost" id="copy">Copy my result</button><button class="ghost" id="home">Change player</button></div>`;
+ else if(st.pick===null)h=top+`<h1 tabindex="-1">${sc.title}</h1><p>${sc.text}</p><div class="opts">${sc.opts.map((o,n)=>`<button data-n="${n}">${o[0]}</button>`).join("")}</div>`;
+ else{const o=sc.opts[st.pick];h=top+`<p class="did">${o[0]}</p><p class="res">${o[2]}</p><ul class="delta">${delta(o[1])}</ul><button class="go" id="next">${dead()||st.i===WEEK.length-1?"See how you did":"Keep going"}</button>`}
+ $("in").innerHTML=h;$("panel").scrollTop=0;
+ if(focus)(st.pick!==null&&$("next")||$("in").querySelector("h1"))?.focus({preventScroll:true});
+}
+function choose(n){
+ const o=scene()?.opts[n];if(st.pick!==null||!o)return;
+ for(const k in o[1])st.v[k]=clamp(st.v[k]+o[1][k]);
+ st.pick=n;draw(true);
+}
+function begin(i){const n=store.get();st={i,v:{...START},pick:null,who:st.who,run:n,deck:deal(n)}}
+$("panel").addEventListener("click",async e=>{
+ const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.w){st.who=b.dataset.w;draw();$("in").querySelector(`[data-w=${st.who}]`).focus()}
+ else if(b.dataset.n)choose(+b.dataset.n);
+ else if(b.id==="next"){if(st.i<0)begin(0);else{st.i=dead()?WEEK.length:st.i+1;st.pick=null;if(st.i>=WEEK.length)store.set(st.run+1)}draw(true)}
+ else if(b.id==="again"){begin(0);draw(true)}
+ else if(b.id==="home"){begin(-1);draw(true)}
+ else if(b.id==="copy"){const t=`I played the UofT survival game and got "${ending(st.v)[1]}". GPA ${show("g")}, sleep ${show("s")}, ${show("m")} left, social life ${show("f")}.`;
+  try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch{b.textContent="Couldn't copy, try a screenshot"}}
+});
+addEventListener("keydown",e=>{if(/^[123]$/.test(e.key)&&!e.metaKey&&!e.ctrlKey&&!e.altKey)choose(e.key-1)});
+const ro=new ResizeObserver(frame);ro.observe($("stage"));
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>st);
+const boot=d=>{if(d&&d.v&&Array.isArray(d.deck)&&PL[d.who]&&Number.isInteger(d.i))st={i:d.i,v:d.v,pick:d.pick??null,who:d.who,run:d.run|0,deck:d.deck};draw()};
+hot?.ready?hot.ready(boot):boot(hot?.data);
+
+}
+</script>
+</body>
+</html>
